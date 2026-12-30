@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>2027 Planner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: ['class', '[data-theme="dark"]'],
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Fraunces', 'Georgia', 'serif'],
+            sans: ['Nunito', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="min-h-screen antialiased">
+
+<!-- Load -->
+  <div id="boot-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-center p-6 text-center" style="background-color: var(--bg);">
+    <div class="text-5xl mb-3 animate-bounce">🎀</div>
+    <h1 class="font-display text-2xl font-bold mb-1">2027 Planner</h1>
+    <p class="text-sm opacity-75">Opening your records</p>
+  </div>
+
+<!--Login/Sign Up-->
+  <div id="auth-screen" class="hidden min-h-screen flex items-center justify-center p-4 sm:p-6">
+    <div class="card w-full max-w-md p-6 sm:p-8">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          <span class="text-3xl">🎀</span>
+          <h1 class="font-display text-2xl font-bold">2027 Planner</h1>
+        </div>
+        <button id="auth-theme-btn" class="button !px-3" aria-label="Toggle theme" title="Toggle light/dark mode">🌙</button>
+      </div>
+      <p id="auth-subtitle" class="text-sm mb-5" style="color: var(--ink-muted);">
+        Create your own private account or log in to sync your planner across all your devices.
+      </p>
+
+      <form id="auth-form" class="space-y-3" novalidate>
+        <div id="auth-name-wrap" class="hidden">
+          <label class="block text-xs font-bold mb-1 uppercase tracking-wide" style="color: var(--ink-muted);">Display Name</label>
+          <input id="auth-name" type="text" class="box" placeholder="e.g. Maya" autocomplete="name">
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1 uppercase tracking-wide" style="color: var(--ink-muted);">Email</label>
+          <input id="auth-email" type="email" class="box" placeholder="example@gmail.com" autocomplete="email" required>
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1 uppercase tracking-wide" style="color: var(--ink-muted);">Password</label>
+          <input id="auth-pass" type="password" class="box" placeholder="At least 6 characters" autocomplete="current-password" required>
+        </div>
+        <div id="auth-pass2-wrap" class="hidden">
+          <label class="block text-xs font-bold mb-1 uppercase tracking-wide" style="color: var(--ink-muted);">Confirm Password</label>
+          <input id="auth-pass2" type="password" class="box" placeholder="Repeat password" autocomplete="new-password">
+        </div>
+
+        <p id="auth-msg" class="text-sm font-semibold min-h-[1.25rem]" style="color: var(--hot);" role="status"></p>
+
+        <button id="auth-submit" type="submit" class="button-hot w-full text-base">Log in</button>
+      </form>
+
+      <div class="mt-4 flex flex-col gap-2 text-center">
+        <button id="auth-swap" type="button" class="text-sm font-bold underline cursor-pointer py-2" style="color: var(--hot);">
+          New here? Create an account
+        </button>
+        <button id="auth-guest" type="button" class="button w-full text-sm">
+          Continue as Guest on this device
+        </button>
+      </div>
+    </div>
+  </div>
+
+<!-- Main Planner App -->
+  <div id="planner-shell" class="hidden pb-16">
+<!--header-->
+    <header class="nav-top">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="text-2xl shrink-0">🎀</span>
+          <div class="min-w-0">
+            <h1 class="font-display text-lg sm:text-xl font-bold leading-tight truncate">2027 Planner</h1>
+            <p id="user-label" class="text-xs truncate font-semibold" style="color: var(--ink-muted);">Signed in</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span id="sync-badge" class="hidden sm:inline-flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-full" style="background: var(--bg-soft); border: 1px solid var(--mid);" role="status">
+            Ready
+          </span>
+          <button id="theme-btn" class="button !px-3" aria-label="Toggle theme" title="Toggle light/dark mode">🌙</button>
+          <button id="logout-btn" class="button text-sm">Log out</button>
+        </div>
+      </div>
+
+<!--Week nav-->
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 pb-3 flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+<!--switcher -->
+        <div class="flex items-center gap-1.5 w-full md:w-auto">
+          <button id="prev-week" class="button !px-3 shrink-0" aria-label="Previous week">‹</button>
+          <select id="week-select" class="sel flex-1 md:w-64 text-sm truncate" aria-label="Select week"></select>
+          <button id="next-week" class="button !px-3 shrink-0" aria-label="Next week">›</button>
+          <button id="today-btn" class="button text-xs sm:text-sm shrink-0" title="Jump to current week">Today</button>
+        </div>
+
+<!--section-->
+        <nav class="x-scroll flex items-center gap-1 p-1 rounded-full" style="background-color: var(--bg-soft); border: 1px solid var(--mid);" aria-label="Planner sections">
+          <button class="tab active" data-tab="week">This Week</button>
+          <button class="tab" data-tab="habits">Habits</button>
+          <button class="tab" data-tab="vision">Vision Board</button>
+          <button class="tab" data-tab="year">Year &amp; Review</button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-3 sm:px-6 pt-4 sm:pt-6 space-y-6">
+      <p id="status-mobile" class="sm:hidden text-xs font-bold px-1" style="color: var(--ink-muted);" role="status">Loading…</p>
+
+      <!-- TAB 1: THIS WEEK -->
+      <section id="tab-week" class="space-y-6">
+<!--top row-->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+          <div class="card p-5 lg:col-span-5 space-y-4">
+            <div>
+              <h2 class="font-display text-lg font-bold mb-1" style="color: var(--hot);">Main Focus of this Week</h2>
+              <input id="w-focus" type="text" class="line" placeholder="What matters most this week?">
+            </div>
+            <div>
+              <h2 class="font-display text-lg font-bold mb-1" style="color: var(--hot);">Reward of Completion</h2>
+              <input id="w-reward" type="text" class="line" placeholder="How will you celebrate finishing?">
+            </div>
+            <div>
+              <h2 class="font-display text-lg font-bold mb-1" style="color: var(--hot);">Affirmation for this Week
+              </h2>
+              <input id="w-affirm" type="text" class="line" placeholder="A kind reminder for yourself">
+            </div>
+          </div>
+
+          <div class="card p-5 lg:col-span-7 flex flex-col sm:flex-row items-center gap-6">
+            <div class="flex flex-col items-center shrink-0">
+              <h2 class="font-display text-lg font-bold mb-2" style="color: var(--hot);">Week Progress</h2>
+              <div id="week-ring" class="ring" style="--p: 0;"><b id="week-ring-text">0%</b></div>
+              <p id="week-ring-sub" class="text-xs font-bold mt-2 text-center" style="color: var(--ink-muted);">0 of 0 done</p>
+            </div>
+            <div class="flex-1 w-full">
+              <p class="text-xs font-bold uppercase tracking-wide mb-2 text-center sm:text-left" style="color: var(--ink-muted);">Daily Completion</p>
+              <div id="week-bars" class="flex items-end gap-2 sm:gap-3 h-32 pt-2"></div>
+            </div>
+          </div>
+        </div>
+
+<!--daily cards-->
+        <div id="days-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-5"></div>
+      </section>
+<!-- TAB 2: HABIT TRACKER -->
+      <section id="tab-habits" class="hidden space-y-5">
+        <div class="card p-4 sm:p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+            <div>
+              <h2 class="font-display text-2xl font-bold" style="color: var(--hot);">Habit Tracker</h2>
+              <p class="text-sm" style="color: var(--ink-muted);">Tick your daily habits for the selected week. Scroll sideways on small screens.</p>
+            </div>
+          </div>
+
+          <div class="x-scroll rounded-xl border" style="border-color: var(--mid);">
+            <table id="habit-table" class="w-full text-sm border-collapse min-w-[540px]"></table>
+          </div>
+
+          <div class="mt-4 flex flex-col sm:flex-row gap-2">
+            <input id="habit-new-input" type="text" class="box flex-1" placeholder="Add a new habit…" maxlength="60">
+            <button id="habit-add-btn" class="button-hot shrink-0">Add Habit</button>
+          </div>
+
+          <div class="mt-5">
+            <p class="text-xs font-bold uppercase tracking-wide mb-2" style="color: var(--ink-muted);">Tap to quick-add an activity:</p>
+            <div id="habit-chips" class="flex flex-wrap gap-2"></div>
+          </div>
+        </div>
+      </section>
+
+<!-- TAB 3: 2027 VISION BOARD -->
+      <section id="tab-vision" class="hidden space-y-5">
+        <div class="card p-4 sm:p-6 space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+            <h2 class="font-display text-2xl font-bold" style="color: var(--hot);">Your 2027 Vision Board 🌟</h2>
+            <span id="vision-count" class="text-sm font-bold" style="color: var(--ink-muted);">0 of 0 dreams completed</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+<!--vison brd phto upload -->
+            <div class="lg:col-span-5 space-y-3">
+              <p class="text-sm" style="color: var(--ink-muted);">Upload a picture of your vision board</p>
+              <div class="flex flex-wrap gap-2">
+                <label class="button cursor-pointer text-sm">
+                  📷 Choose Photo
+                  <input id="vision-photo-input" type="file" accept="image/png,image/jpeg,image/webp" class="hidden">
+                </label>
+                <button id="vision-photo-clear" class="button text-sm hidden">Remove Photo</button>
+              </div>
+              <div class="rounded-2xl overflow-hidden border min-h-[160px] flex items-center justify-center p-2" style="border-color: var(--mid); background: var(--bg-soft);">
+                <img id="vision-preview" alt="Your 2027 vision board" class="hidden max-w-full max-h-72 rounded-xl object-contain">
+                <span id="vision-placeholder" class="text-sm font-semibold opacity-60">No vision board photo yet ✨</span>
+              </div>
+            </div>
+
+<!--goals-->
+            <div class="lg:col-span-7 space-y-3">
+              <label for="vision-note" class="block text-sm font-bold">Write your 2027 dreams below :</label>
+              <textarea id="vision-note" rows="5" class="box resize-y" placeholder="In 2027 I want to…&#10;Run a 5k&#10;Read 12 books&#10;Save for a trip"></textarea>
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="vision-area-select" class="sel text-sm flex-1 min-w-[180px]" aria-label="Goal category"></select>
+                <button id="vision-batch-btn" class="button-hot shrink-0">Add to My Goals</button>
+              </div>
+              <p id="vision-msg" class="text-sm font-bold min-h-[1.25rem]" style="color: var(--hot);" role="status"></p>
+            </div>
+          </div>
+
+<!--v goal grid-->
+          <div id="vision-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 pt-2"></div>
+        </div>
+      </section>
+
+<!-- TAB 4: YEAR IN REVIEW -->
+      <section id="tab-year" class="hidden space-y-6">
+        <div class="card p-4 sm:p-6">
+          <h2 class="font-display text-2xl font-bold mb-1" style="color: var(--hot);">YOur 12 Months 🌷</h2>
+          <p id="garden-row" class="text-xl tracking-widest mb-1"></p>
+          <p class="text-sm mb-4" style="color: var(--ink-muted);">Write about a month to make this flower bloom.</p>
+          <div id="months-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+        </div>
+
+        <div class="card p-4 sm:p-6">
+          <h2 class="font-display text-2xl font-bold mb-1" style="color: var(--hot);">My Year in Review </h2>
+          <p class="text-sm mb-4" style="color: var(--ink-muted);">Open it anytime, and again at the end of 2027, to read a warm letter compiling your tasks, habits, moods, and memories.</p>
+          <button id="review-btn" class="button-hot">Show My Year So Far</button>
+          <div id="review-output" class="mt-4" role="status"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+<!-- Quick Task Suggestions Datalist -->
+  <datalist id="task-ideas">
+    <option value="Drink 2L water">
+    <option value="Complete College works">
+    <option value="Work on my skill">
+    <option value="Not skipping meal">
+    <option value="Spend time with friends">
+    <option value="Complete 10k steps">
+    <option value="Study session">
+    <option value="Healthy workout">
+    <option value="Plan next day">
+    <option value="Self-care">
+  </datalist>
+
+
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-full font-bold text-sm shadow-lg opacity-0 pointer-events-none transition-all duration-300" style="background: var(--hot); color: #fff;"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
